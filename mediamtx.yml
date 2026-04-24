@@ -1,0 +1,61 @@
+###############################################
+# DroneStream - MediaMTX Ultra-Low-Latency
+# Configuração otimizada para streaming de drone
+# 1 drone (RTMP) → 1 viewer (RTSP/UDP)
+###############################################
+
+# Nível de log
+logLevel: info
+logDestinations: [stdout]
+
+# Timeouts
+readTimeout: 10s
+writeTimeout: 10s
+writeQueueSize: 512
+
+###############################################
+# API - Habilitada para monitoramento
+###############################################
+api: true
+apiAddress: :9997
+
+###############################################
+# RTSP Server (SAÍDA → Viewer Desktop)
+###############################################
+rtsp: true
+rtspTransports: [udp, tcp]
+rtspEncryption: "no"
+rtspAddress: :8554
+
+###############################################
+# RTMP Server (ENTRADA ← Drone)
+###############################################
+rtmp: true
+rtmpEncryption: "no"
+rtmpAddress: :1935
+
+###############################################
+# HLS - DESABILITADO (não precisamos)
+###############################################
+hls: false
+
+###############################################
+# WebRTC - DESABILITADO (não precisamos)
+###############################################
+webrtc: false
+
+###############################################
+# SRT - DESABILITADO (drone não suporta)
+###############################################
+srt: false
+
+###############################################
+# Gravação - DESABILITADA
+###############################################
+# playback e record ficam desabilitados por default
+
+###############################################
+# Paths - Configuração de Streams
+###############################################
+paths:
+  all_others:

@@ -1,0 +1,18 @@
+# Ignorar binários e pastas pesadas
+mediamtx/
+mpv/
+
+# Ignorar pacotes de release
+*.zip
+*.7z
+*.rar
+
+# Ignorar pastas de sistema/agente IA locais
+.agent/
+.gemini/
+.claude/
+
+# Ignorar logs e arquivos temporários do Windows
+*.log
+Thumbs.db
+Desktop.ini
