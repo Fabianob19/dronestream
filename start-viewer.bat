@@ -1,14 +1,15 @@
 @echo off
 title DroneStream Viewer
+chcp 65001 >nul
 color 0B
 
 echo.
-echo  ╔══════════════════════════════════════════════════╗
-echo  ║         DRONESTREAM VIEWER - Ultra Low Latency    ║
-echo  ╚══════════════════════════════════════════════════╝
+echo  ========================================================
+echo         DRONESTREAM VIEWER - Ultra Low Latency
+echo  ========================================================
 echo.
 
-:: Configuração
+:: Configuracao
 set SERVER_IP=localhost
 set STREAM_PATH=drone
 set RTSP_URL=rtsp://%SERVER_IP%:8554/%STREAM_PATH%
@@ -26,10 +27,10 @@ echo  Uso: start-viewer.bat [IP_SERVIDOR] [STREAM_NAME]
 echo  Ex:  start-viewer.bat 192.168.1.100 drone
 echo.
 
-:: Tentar MPV portatil local primeiro (menor latência)
+:: Tentar MPV portatil local primeiro (menor latencia)
 if exist "%~dp0mpv\mpv.exe" (
     echo  [OK] Usando MPV Player (Local/Portable)
-    echo  ──────────────────────────────────────────────────
+    echo  --------------------------------------------------------
     echo.
     "%~dp0mpv\mpv.exe" --profile=low-latency ^
         --untimed ^
@@ -51,7 +52,7 @@ if exist "%~dp0mpv\mpv.exe" (
 where mpv >nul 2>&1
 if %errorlevel%==0 (
     echo  [OK] Usando MPV Player (Global)
-    echo  ──────────────────────────────────────────────────
+    echo  --------------------------------------------------------
     echo.
     mpv --profile=low-latency ^
         --untimed ^
@@ -73,9 +74,10 @@ if %errorlevel%==0 (
 where ffplay >nul 2>&1
 if %errorlevel%==0 (
     echo  [OK] Usando ffplay (FFmpeg)
-    echo  ──────────────────────────────────────────────────
+    echo  --------------------------------------------------------
     echo.
-    ffplay -rtsp_transport udp ^
+    ffplay -hide_banner ^
+           -rtsp_transport udp ^
            -fflags nobuffer+fastseek+flush_packets ^
            -analyzeduration 100000 ^
            -probesize 4096 ^
@@ -93,7 +95,7 @@ if %errorlevel%==0 (
 where vlc >nul 2>&1
 if %errorlevel%==0 (
     echo  [OK] Usando VLC (latencia maior que MPV)
-    echo  ──────────────────────────────────────────────────
+    echo  --------------------------------------------------------
     echo.
     vlc --network-caching=0 ^
         --clock-jitter=0 ^

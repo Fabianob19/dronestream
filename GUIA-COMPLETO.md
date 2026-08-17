@@ -1,127 +1,132 @@
-# 🚁 DroneStream — Guia Completo e Práticas de Broadcast
+# 🚁 DroneStream v1.1.0 — Guia Completo e Práticas de Broadcast
 
 > Servidor de streaming local de ultra-baixa latência para drones.
-> Desenhado para integrações profissionais (vMix/OBS) e monitoramento instantâneo.
-> **Pacote 100% Offline e Portátil:** Funciona direto do Pen Drive, sem instalações.
+> Desenhado para integrações profissionais (vMix/OBS) e monitoramento instantâneo para pilotos.
+> **Pacote 100% Offline e Portátil:** Funciona direto do Pen Drive ou pasta local, sem instalações.
 
 ---
 
 ## 📋 Índice
 
 1. [O Motor Principal (Servidor)](#1-o-motor-principal-servidor)
-2. [Configurando o Drone](#2-configurando-o-drone)
-3. [Uso Profissional: Transmitindo no vMix / OBS](#3-uso-profissional-transmitindo-no-vmix--obs)
-4. [Uso Opcional: O Viewer do Piloto (MPV)](#4-uso-opcional-o-viewer-do-piloto-mpv)
-5. [Diferença Crítica: TCP vs UDP](#5-diferença-crítica-tcp-vs-udp)
-6. [Simulação de Teste de Bancada](#6-simulação-de-teste-de-bancada)
-7. [Solução de Problemas](#7-solução-de-problemas)
-8. [Ferramenta de Restauração](#8-ferramenta-de-restauração)
+2. [Detector Inteligente de Redes (Multi-IPs e VPNs)](#2-detector-inteligente-de-redes)
+3. [Configurando o Drone (RTMP)](#3-configurando-o-drone-rtmp)
+4. [Uso Profissional: Transmitindo no vMix / OBS](#4-uso-profissional-transmitindo-no-vmix--obs)
+5. [Uso Opcional: O Viewer do Piloto (MPV)](#5-uso-opcional-o-viewer-do-piloto-mpv)
+6. [Diferença Crítica: TCP vs UDP (Evitando Flicadas)](#6-diferença-crítica-tcp-vs-udp-evitando-flicadas)
+7. [Simulação de Teste de Bancada](#7-simulação-de-teste-de-bancada)
+8. [Solução de Problemas Detalhada](#8-solução-de-problemas-detalhada)
+9. [Ferramenta de Restauração e Builds](#9-ferramenta-de-restauração-e-builds)
 
 ---
 
 ## 1. O Motor Principal (Servidor)
 
 O coração de todo o sistema é o arquivo **`start-server.bat`**. 
-A função dele é receber o vídeo bruto do drone e servir para qualquer software que quiser pegar.
+A função dele é receber o vídeo bruto do drone via RTMP (porta 1935) e servi-lo em RTSP (porta 8554) para qualquer software que solicitar.
 
 ### Como ligar:
-1. Extraia o arquivo `.zip` (DroneStream-Release) para uma pasta no PC.
+1. Extraia o arquivo `.zip` (`DroneStream-Release.zip`) para qualquer pasta no PC.
 2. Dê **dois cliques** em `start-server.bat`.
-3. Uma tela preta vai abrir mostrando o IP do seu computador (Ex: `192.168.1.100`).
+3. O servidor detectará todas as placas de rede ativas e exibirá os links prontos.
 
 > ⚠️ **NÃO FECHE ESSA JANELA.** Ela é a ponte entre o drone e o seu estúdio.
 
 ---
 
-## 2. Configurando o Drone
+## 2. Detector Inteligente de Redes
 
-No aplicativo ou controle do seu drone, acesse as configurações de **Live Streaming (Transmissão ao Vivo)** via **RTMP**.
+O DroneStream conta com o módulo `show-network.ps1`, que identifica e categoriza automaticamente:
+* 📡 **Rede Local (Wi-Fi / Cabo):** O IP principal para conectar drones e computadores no mesmo roteador.
+* 🌐 **VPNs e Redes Virtuais:** Endereços do **ZeroTier**, **Tailscale**, **Hamachi** ou **Radmin** para operações com drones remotos via internet.
+* 💻 **Conexão Local (Loopback):** `127.0.0.1` para softwares que rodam no mesmo PC que o servidor.
 
-Você deverá inserir a URL do servidor apontando para o IP que apareceu no passo anterior:
-```
+O MediaMTX escuta em **todas as redes simultaneamente**, permitindo que múltiplos clientes acessem o stream por diferentes rotas.
+
+---
+
+## 3. Configurando o Drone (RTMP)
+
+No aplicativo ou controle do seu drone (DJI Fly, DJI Pilot, Autel Explorer, etc.), acesse as configurações de **Live Streaming (Transmissão ao Vivo)** via **RTMP**.
+
+Insira a URL apontando para o IP do seu computador na rede local:
+```text
 rtmp://<IP_DO_SEU_PC>:1935/drone
 ```
+*Exemplo prático: `rtmp://192.168.3.87:1935/drone`*
 
-- Exemplo prático: `rtmp://192.168.1.100:1935/drone`
-
-Inicie a transmissão no controle do drone. Se o servidor estiver rodando, a tela preta registrará: *"stream is available and online"*.
+### ⚙️ Configurações Recomendadas no Drone:
+* **Resolução:** 720p ou 1080p (a 30 fps).
+* **Taxa de Bits (Bitrate):** 3.0 Mbps a 4.0 Mbps.
+* **Wi-Fi:** Conecte o controle/celular preferencialmente na rede Wi-Fi **5 GHz** para evitar interferências.
 
 ---
 
-## 3. Uso Profissional: Transmitindo no vMix / OBS
-
-Se o seu objetivo é colocar o drone na sua Live ou Telão, você **não precisa** usar nenhum outro arquivo da pasta.
+## 4. Uso Profissional: Transmitindo no vMix / OBS
 
 1. Abra o seu **vMix** (ou OBS Studio / Wirecast).
-2. Adicione uma nova entrada do tipo **Stream / Network**.
-3. Insira o link RTSP de saída do servidor:
-   ```
-   rtsp://<IP_DO_SEU_PC>:8554/drone
-   ```
-   *(Se o vMix e o servidor estiverem no mesmo computador, você pode usar `rtsp://localhost:8554/drone`)*
-
-> 🥇 **A REGRA DE OURO DO BROADCAST:** 
-> Nas opções avançadas da entrada no vMix, certifique-se de forçar a conexão de transporte para **TCP**. O protocolo TCP garante que não haverá perda de pacotes ou engasgos na imagem oficial que vai para o público, entregando a estabilidade máxima de uma transmissão de TV.
+2. Vá em **Add Input** ➔ **Stream / SRT**.
+3. Configure os campos:
+   * **Stream Type:** `RTSP over TCP` *(Essencial para estabilidade)*
+   * **URL:** `rtsp://<IP_DO_SEU_PC>:8554/drone` *(ou `rtsp://127.0.0.1:8554/drone` no mesmo PC)*
+   * **Buffer:** `150` ms *(Absorve micro-oscilações do Wi-Fi)*
+   * **Low Latency Mode:** Desmarcado para estabilidade broadcast (ou Marcado com buffer 50ms se desejar retorno extremo).
+4. Clique em **OK**.
 
 ---
 
-## 4. Uso Opcional: O Viewer do Piloto (MPV)
+## 5. Uso Opcional: O Viewer do Piloto (MPV)
 
-Na pasta do projeto, você notará que existe um arquivo chamado **`start-viewer.bat`**. 
+O arquivo **`start-viewer.bat`** é **100% opcional**. O servidor funciona perfeitamente sem ele.
 
-**Ele é 100% opcional.** O servidor funciona perfeitamente sem ele.
+**Para que ele serve?**
+Ele foi criado para o **Piloto do Drone** ou para o Diretor. Ao dar dois cliques no `start-viewer.bat`, abre-se um player MPV ultra-otimizado em UDP com buffer zero, exibindo o vídeo com latência instantânea (< 200ms).
 
-**Para que ele serve então?**
-Ele foi criado para o **Piloto do Drone** ou para o Diretor. Se o piloto quiser olhar para uma tela de notebook e ver exatamente onde o drone está, milissegundo por milissegundo, ele dá dois cliques no `start-viewer.bat`.
-Esse arquivo abre um player otimizado (MPV) que corta todos os "buffers" e foca em latência absoluta (< 200ms).
-
-Para fechar esse player opcional, basta apertar a tecla **Q**.
+Para fechar o viewer, basta pressionar a tecla **Q** no teclado.
 
 ---
 
-## 5. Diferença Crítica: TCP vs UDP
+## 6. Diferença Crítica: TCP vs UDP (Evitando Flicadas)
 
-Ao operar com o **vMix (TCP)** e o **Viewer do Piloto (UDP)** ao mesmo tempo, você tem o melhor dos dois mundos:
-
-* **O fluxo do vMix (TCP):** É seguro. Se a rede oscilar, o TCP recupera o quadro. Ele foca na integridade do vídeo para o público.
-* **O fluxo do Viewer (UDP):** É imediato. Ele cospe o quadro na tela assim que chega. Se a rede oscilar, ele perde o quadro (e pode até travar), mas nunca atrasa a imagem para o piloto.
-
-Isso explica por que o vMix nunca trava, mas o Viewer pode ser sensível a pequenos cortes.
+* **Fluxo vMix (RTSP over TCP):** O protocolo TCP garante a integridade absoluta dos pacotes. Se houver micro-quedas no sinal Wi-Fi, o TCP reenvia os dados sem desmanchar a imagem nem causar "flicadas" (piscadas).
+* **Fluxo Viewer Piloto (RTSP over UDP):** O UDP descarta pacotes perdidos para nunca acumular atraso. É ideal para pilotagem, mas pode apresentar pequenas falhas em redes instáveis.
 
 ---
 
-## 6. Simulação de Teste de Bancada
+## 7. Simulação de Teste de Bancada
 
-Se você estiver configurando o vMix antes do drone chegar, você pode simular a câmera:
+Para validar toda a cadeia de áudio e vídeo antes de ligar o drone:
 1. Abra o `start-server.bat`.
-2. Abra o `test-stream.bat`. (Ele começa a enviar um sinal de TV com um relógio para o servidor).
-3. Puxe o link RTSP no vMix e veja a imagem chegando na mesa de corte!
+2. Abra o `test-stream.bat` (Gera uma imagem de barras coloridas com relógio em tempo real).
+3. Abra a entrada no vMix e veja o sinal entrando ao vivo.
 
 ---
 
-## 7. Solução de Problemas
+## 8. Solução de Problemas Detalhada
 
-### O vídeo está travando no vMix
-Isso significa perda de dados físicos pelo ar (entre o drone e o computador).
-1. Reduza o Bitrate de vídeo no drone para 2 Mbps.
-2. Mude a resolução do drone de 1080p para 720p.
-3. Se o drone estiver enviando via Wi-Fi do computador, prefira a rede de 5GHz e fique perto da antena.
+### Erro `404 Not Found` no vMix
+* **Causa:** O drone ou o `test-stream.bat` ainda não iniciou a transmissão. O endereço RTSP só existe enquanto houver vídeo ativo.
+* **Solução:** Inicie a live no drone primeiro; em seguida, adicione ou ative a entrada no vMix.
 
-### O Viewer Opcional (MPV) congelou quando eu abri o vMix
-**Isso é completamente normal.** 
-Como o MPV roda em modo UDP sem nenhum buffer, quando o vMix "pede" a imagem para o servidor, o servidor usa um micro-segundo para enviar a chave de vídeo pro vMix. Esse micro-corte quebra a sincronia frágil do MPV e congela a imagem dele.
-* **Como resolver:** Abra o vMix **primeiro**. Deixe ele puxando a imagem. Só depois dê duplo clique no `start-viewer.bat`. Se o MPV travar, apenas feche e abra de novo. O vMix não será afetado.
+### A imagem está flicando / piscando no vMix
+* **Causa:** Entrada configurada como `RTSP over UDP` ou buffer em `0ms`.
+* **Solução:** Clique no botão **"Change"** na entrada do vMix e altere para **`RTSP over TCP`** com **Buffer em 150ms**.
 
-### O Servidor fecha imediatamente ao clicar
-Verifique se você não tem outro programa na máquina usando as portas `1935` ou `8554`. 
+### O Viewer (MPV) congelou ao abrir o vMix
+* **Causa:** A conexão simultânea momentânea do vMix pode quebrar a sincronia sensível do UDP do MPV.
+* **Solução:** Abra o vMix primeiro. Se o MPV travar, feche e abra o `start-viewer.bat` novamente.
+
+### Bloqueio do Firewall do Windows
+Execute no PowerShell como Administrador:
+```powershell
+New-NetFirewallRule -DisplayName "DroneStream RTMP" -Direction Inbound -LocalPort 1935 -Protocol TCP -Action Allow
+New-NetFirewallRule -DisplayName "DroneStream RTSP TCP" -Direction Inbound -LocalPort 8554 -Protocol TCP -Action Allow
+New-NetFirewallRule -DisplayName "DroneStream RTSP UDP" -Direction Inbound -LocalPort 8554 -Protocol UDP -Action Allow
+```
 
 ---
 
-## 8. Ferramenta de Restauração
+## 9. Ferramenta de Restauração e Builds
 
-O pacote é portátil pois as pastas `/mediamtx` (servidor) e `/mpv` (player do piloto) já vêm dentro dele.
-Se você ou o antivírus deletarem essas pastas acidentalmente:
-
-1. Certifique-se de estar conectado à Internet.
-2. Clique com o botão direito no arquivo `setup.ps1` e clique em **"Executar com o PowerShell"**.
-3. O sistema baixará todas as pastas oficiais novamente e consertará o seu projeto.
+* **Restaurar Dependências:** Execute `setup.ps1` caso algum executável seja excluído por engano.
+* **Gerar Pacote de Entrega:** Execute `build-release.ps1` no PowerShell para gerar o arquivo portátil `DroneStream-Release.zip`.

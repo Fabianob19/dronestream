@@ -160,32 +160,23 @@ Write-Color "           INSTALACAO COMPLETA!                         " Green
 Write-Color "========================================================" Green
 Write-Host ""
 
-# Detectar IP local
-$localIP = "localhost"
-try {
-    $ipObj = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch "Loopback" -and $_.PrefixOrigin -ne "WellKnown" } | Select-Object -First 1
-    if ($ipObj) { $localIP = $ipObj.IPAddress }
-} catch {}
+$showNetScript = Join-Path $baseDir "show-network.ps1"
+if (Test-Path $showNetScript) {
+    & powershell -ExecutionPolicy Bypass -NoProfile -File $showNetScript
+} else {
+    Write-Color "COMO USAR:" White
+    Write-Host ""
+    Write-Color "  1. Iniciar o servidor:" Cyan
+    Write-Color "     .\start-server.bat" White
+    Write-Host ""
+    Write-Color "  2. Configurar o drone (RTMP URL):" Cyan
+    Write-Color "     rtmp://<IP_DO_PC>:1935/drone" Yellow
+    Write-Host ""
+    Write-Color "  3. Abrir no vMix / OBS:" Cyan
+    Write-Color "     rtsp://<IP_DO_PC>:8554/drone" Yellow
+    Write-Host ""
+    Write-Color "  4. Abrir o viewer local:" Cyan
+    Write-Color "     .\start-viewer.bat" White
+    Write-Host ""
+}
 
-Write-Color "COMO USAR:" White
-Write-Host ""
-Write-Color "  1. Iniciar o servidor:" Cyan
-Write-Color "     .\start-server.bat" White
-Write-Host ""
-Write-Color "  2. Configurar o drone (RTMP URL):" Cyan
-Write-Color "     rtmp://$($localIP):1935/drone" Yellow
-Write-Host ""
-Write-Color "  3. Abrir o viewer:" Cyan
-Write-Color "     .\start-viewer.bat" White
-Write-Host ""
-Write-Color "  4. Testar sem drone (stream simulado):" Cyan
-Write-Color "     .\test-stream.bat" White
-Write-Host ""
-Write-Color "Monitoramento:" Cyan
-Write-Color "     .\monitor.ps1" White
-Write-Host ""
-Write-Color "IP do servidor: $localIP" Yellow
-Write-Color "RTMP (drone):   rtmp://$($localIP):1935/drone" Yellow
-Write-Color "RTSP (viewer):  rtsp://$($localIP):8554/drone" Yellow
-Write-Color "API:            http://$($localIP):9997/v3/paths/list" Yellow
-Write-Host ""

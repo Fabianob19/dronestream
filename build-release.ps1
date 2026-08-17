@@ -11,6 +11,7 @@ New-Item -ItemType Directory -Path $releaseDir | Out-Null
 $items = @(
     "mediamtx.yml",
     "setup.ps1",
+    "show-network.ps1",
     "install-mpv.ps1",
     "start-server.bat",
     "start-viewer.bat",
